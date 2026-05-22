@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sightline · Set up your lot</title>
+<style>
+  :root {
+    --bg: #060608; --panel: #14111c; --panel-2: #1b1727;
+    --border: rgba(255,255,255,0.10);
+    --text: #f8f6fd; --muted: rgba(248,246,253,0.62);
+    --accent: #B57EFF; --accent-soft: #d6b9ff;
+    --green: #7be38a; --red: #ff6b6b; --yellow: #ffd166;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; min-height: 100vh; }
+  body {
+    background:
+      radial-gradient(circle at 80% 0%, rgba(181,126,255,0.10), transparent 40%),
+      radial-gradient(circle at 10% 100%, rgba(85,214,255,0.06), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    padding: 22px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-weight: 500; font-size: 22px; margin: 0; letter-spacing: -0.01em;
+  }
+  header h1 .dot { color: var(--accent); }
+  header .help {
+    color: var(--muted); font-size: 13px;
+  }
+  header .help a { color: var(--accent-soft); text-decoration: none; }
+
+  /* Step indicator */
+  .steps {
+    display: flex; justify-content: center; gap: 6px;
+    padding: 28px 32px 8px;
+  }
+  .step {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 12.5px;
+    letter-spacing: 0.04em; text-transform: uppercase; font-weight: 600;
+  }
+  .step .num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--muted); display: inline-flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700;
+  }
+  .step.active .num { background: var(--accent); color: #1d1429; border-color: var(--accent); }
+  .step.active { color: var(--text); }
+  .step.done .num { background: var(--green); color: #001a05; border-color: var(--green); }
+  .step.done .num::before { content: "✓"; }
+  .step.done .num span { display: none; }
+  .step-divider {
+    width: 40px; height: 1px; background: var(--border);
+    margin-top: 13px;
+  }
+
+  /* Card */
+  main {
+    flex: 1;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 16px 24px 60px;
+  }
+  .card {
+    width: 100%; max-width: 580px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 18px; padding: 36px 36px 28px;
+  }
+  .card h2 {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-weight: 500; font-size: 24px; margin: 0 0 8px 0; letter-spacing: -0.01em;
+  }
+  .card .sub {
+    color: var(--muted); font-size: 14px; margin: 0 0 28px 0; line-height: 1.5;
+  }
+
+  /* Form fields */
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 11px; font-weight: 700;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 12px 14px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px;
+    font-size: 14px; font-family: inherit;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--accent); background: #20192e;
+  }
+  .field .hint {
+    color: var(--muted); font-size: 12px; margin-top: 6px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  /* Buttons */
+  .actions {
+    display: flex; justify-content: space-between; gap: 12px;
+    margin-top: 26px;
+  }
+  .btn {
+    padding: 13px 22px; border-radius: 11px; border: 0; cursor: pointer;
+    font-size: 14.5px; font-weight: 700; font-family: inherit;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn.primary {
+    background: var(--accent); color: #1d1429;
+    flex: 1;
+  }
+  .btn.primary:hover { background: var(--accent-soft); }
+  .btn.primary:active { transform: scale(0.99); }
+  .btn.primary:disabled { background: var(--panel-2); color: var(--muted); cursor: not-allowed; }
+  .btn.ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn.ghost:hover { color: var(--text); border-color: var(--accent); }
+
+  /* Camera option cards */
+  .option-grid {
+    display: grid; gap: 10px; margin-bottom: 8px;
+  }
+  .option {
+    display: flex; gap: 14px; align-items: center;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .option:hover { border-color: var(--accent); }
+  .option.selected { border-color: var(--accent); background: rgba(181,126,255,0.08); }
+  .option .icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--panel); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .option .info { flex: 1; }
+  .option .title { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+  .option .desc { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+  /* Camera preview */
+  .preview-wrap {
+    background: #000; border: 1px solid var(--border); border-radius: 12px;
+    padding: 6px; min-height: 240px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px; position: relative; overflow: hidden;
+  }
+  .preview-wrap img { max-width: 100%; max-height: 320px; border-radius: 8px; }
+  .preview-wrap .placeholder {
+    color: var(--muted); font-size: 13px; text-align: center; padding: 40px;
+  }
+  .preview-wrap .spinner {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 3px solid rgba(181,126,255,0.20);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Status banner */
+  .banner {
+    padding: 12px 16px; border-radius: 10px; font-size: 13px;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+  }
+  .banner.success { background: rgba(123,227,138,0.10); border: 1px solid rgba(123,227,138,0.35); color: var(--green); }
+  .banner.error   { background: rgba(255,107,107,0.10); border: 1px solid rgba(255,107,107,0.35); color: var(--red); }
+  .banner.info    { background: rgba(181,126,255,0.10); border: 1px solid rgba(181,126,255,0.35); color: var(--accent-soft); }
+
+  /* Final step — success */
+  .success-card { text-align: center; padding: 20px 0; }
+  .success-card .check {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: rgba(123,227,138,0.15);
+    border: 2px solid var(--green);
+    color: var(--green);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 700;
+    margin-bottom: 18px;
+  }
+  .success-card h2 { font-size: 26px; }
+
+  /* Stat row in step 3 */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin: 12px 0 18px;
+  }
+  .stat {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; text-align: center;
+  }
+  .stat .num { font-size: 22px; font-weight: 700; color: var(--accent-soft); }
+  .stat .lbl { font-size: 10px; text-transform: uppercase; color: var(--muted);
+              letter-spacing: 0.06em; margin-top: 2px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>sightline<span class="dot">.</span></h1>
+  <div class="help">Need help? <a href="mailto:setup@sightline.app">setup@sightline.app</a></div>
+</header>
+
+<div class="steps">
+  <div class="step active" id="step-ind-1"><span class="num"><span>1</span></span> Lot info</div>
+  <div class="step-divider"></div>
+  <div class="step" id="step-ind-2"><span class="num"><span>2</span></span> Camera</div>
+  <div class="step-divider"></div>
+  <div class="step" id="step-ind-3"><span class="num"><span>3</span></span> Verify</div>
+</div>
+
+<main>
+  <!-- ============================================================== -->
+  <!-- STEP 1 — Lot info                                                -->
+  <!-- ============================================================== -->
+  <div class="card" id="step-1">
+    <h2>Tell us about your lot</h2>
+    <p class="sub">Basic info so your dashboard shows the right numbers (revenue estimates, capacity, hours).</p>
+
+    <div class="field">
+      <label>Lot name</label>
+      <input id="lot-name" placeholder="e.g. Main Street Lot, Joe's Restaurant Parking">
+    </div>
+    <div class="field">
+      <label>Address</label>
+      <input id="lot-address" placeholder="123 Main St, Charlotte, NC 28202">
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label>Total spots</label>
+        <input id="lot-spots" type="number" placeholder="20" min="1">
+        <div class="hint">Approximate is fine</div>
+      </div>
+      <div class="field">
+        <label>Hourly rate</label>
+        <input id="lot-rate" type="number" placeholder="3.00" step="0.50" min="0">
+        <div class="hint">USD per hour</div>
+      </div>
+      <div class="field">
+        <label>Hours</label>
+        <select id="lot-hours">
+          <option value="24/7">24 / 7</option>
+          <option value="business">Business hours</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="actions">
+      <span></span>
+      <button class="btn primary" id="btn-1-next">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- STEP 2 — Connect camera                                         -->
+  <!-- ============================================================== -->
+  <div class="card hidden" id="step-2">
+    <h2>Connect your camera</h2>
+    <p class="sub">IRIS reads frames from your existing security camera and turns them into live parking data.</p>
+
+    <div class="option-grid">
+      <div class="option" data-option="rtsp">
+        <div class="icon">🎥</div>
+        <div class="info">
+          <div class="title">I have an RTSP / HTTP URL</div>
+          <div class="desc">Most security cameras (Hikvision, Axis, Reolink, etc.) — paste the stream URL.</div>
+        </div>
+      </div>
+      <div class="option" data-option="upload">
+        <div class="icon">📷</div>
+        <div class="info">
+          <div class="title">Upload a frame from your camera</div>
+          <div class="desc">Quickest way to test — take a screenshot from your camera and upload it.</div>
+        </div>
+      </div>
+      <div class="option" data-option="help">
+        <div class="icon">🤝</div>
+        <div class="info">
+          <div class="title">I'd like white-glove setup</div>
+          <div class="desc">We'll contact you within 24 hours and install the IRIS Agent at your location.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RTSP form -->
+    <div id="opt-rtsp" class="hidden" style="margin-top:18px">
+      <div class="field">
+        <label>Camera stream URL</label>
+        <input id="cam-url" placeholder="rtsp://user:pass@192.168.1.100:554/Streaming/Channels/101">
+        <div class="hint">Not sure? Check your camera's manual or <a href="#" style="color:var(--accent-soft)">our setup guide</a>.</div>
+      </div>
+      <button class="btn ghost" id="btn-test-url" style="width:100%">Test connection</button>
+    </div>
+
+    <!-- Upload form -->
+    <div id="opt-upload" class="hidden" style="margin-top:18px">
+      <div class="field">
+        <label>Upload a sample frame (JPG / PNG)</label>
+        <input type="file" id="cam-file" accept="image/*">
+        <div class="hint">A representative still — daylight, clear view of the lot.</div>
+      </div>
+    </div>
+
+    <!-- Help form -->
+    <div id="opt-help" class="hidden banner info" style="margin-top:18px">
+      A Sightline engineer will reach out to schedule a 30-minute install. We bring the equipment ($50 IRIS Agent box) — you just point at the camera. <strong>No charge for the first install.</strong>
+    </div>
+
+    <div class="preview-wrap hidden" id="preview-area">
+      <div class="placeholder">Click <strong>Test connection</strong> or upload a frame to see a live preview.</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btn-2-back">← Back</button>
+      <button class="btn primary" id="btn-2-next" disabled>Continue →</button>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- STEP 3 — Verify discovered stalls                                -->
+  <!-- ============================================================== -->
+  <div class="card hidden" id="step-3">
+    <h2>IRIS is analysing your lot</h2>
+    <p class="sub">We run vehicle detection and auto-discover your parking stalls. This takes about 30 seconds.</p>
+
+    <div class="preview-wrap" id="step-3-preview">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div class="spinner"></div>
+        <div style="color:var(--muted);font-size:13px" id="step-3-status">Detecting vehicles…</div>
+      </div>
+    </div>
+
+    <div class="stats-row hidden" id="step-3-stats">
+      <div class="stat"><div class="num" id="stat-vehicles">—</div><div class="lbl">vehicles</div></div>
+      <div class="stat"><div class="num" id="stat-stalls">—</div><div class="lbl">stalls</div></div>
+      <div class="stat"><div class="num" id="stat-open">—</div><div class="lbl">~available</div></div>
+    </div>
+
+    <div class="banner success hidden" id="step-3-success">
+      ✓ Detection successful. You can refine stall positions later from the dashboard.
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btn-3-back">← Back</button>
+      <button class="btn primary" id="btn-3-next" disabled>Looks right — finish setup</button>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- DONE — Success                                                   -->
+  <!-- ============================================================== -->
+  <div class="card hidden" id="step-done">
+    <div class="success-card">
+      <div class="check">✓</div>
+      <h2>You're live.</h2>
+      <p class="sub">Your dashboard is now collecting data. Daily summary emails start tomorrow morning.</p>
+    </div>
+    <div style="margin: 24px 0; padding: 18px; background: var(--panel-2);
+                border: 1px solid var(--border); border-radius: 12px;">
+      <div style="font-size: 12px; color: var(--muted); text-transform: uppercase;
+                  letter-spacing: 0.06em; font-weight: 700; margin-bottom: 10px;">
+        What happens next
+      </div>
+      <ul style="margin: 0; padding-left: 20px; color: var(--text); font-size: 13.5px; line-height: 1.7;">
+        <li>Dashboard updates every 30 seconds with live occupancy</li>
+        <li>First daily email arrives at 8:00 AM tomorrow</li>
+        <li>IRIS confidence on each stall improves over the next 7 days</li>
+        <li>You'll get an alert if a car stays parked &gt; 24 hours</li>
+      </ul>
+    </div>
+    <div class="actions">
+      <span></span>
+      <button class="btn primary" id="btn-open-dashboard">Open my dashboard →</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const state = {
+    step: 1,
+    lot: {},
+    camera_option: null,   // "rtsp" | "upload" | "help"
+    cameraReady: false,
+    previewImage: null,
+    detectionResult: null,
+    camera_id: null,
+    lot_id: null,
+  };
+
+  const API = "";  // same-origin
+
+  // ============== Step navigation ==============
+  function show(step) {
+    state.step = step;
+    ["1","2","3","done"].forEach(s => {
+      document.getElementById(`step-${s}`).classList.toggle("hidden", String(s) !== String(step));
+    });
+    // Indicator
+    [1,2,3].forEach(i => {
+      const el = document.getElementById(`step-ind-${i}`);
+      el.classList.remove("active","done");
+      if (step === "done" || i < step) el.classList.add("done");
+      else if (i === step) el.classList.add("active");
+    });
+  }
+
+  // ============== STEP 1 ==============
+  document.getElementById("btn-1-next").onclick = () => {
+    const name    = document.getElementById("lot-name").value.trim();
+    const address = document.getElementById("lot-address").value.trim();
+    const spots   = parseInt(document.getElementById("lot-spots").value);
+    const rate    = parseFloat(document.getElementById("lot-rate").value);
+    const hours   = document.getElementById("lot-hours").value;
+
+    if (!name || !address || !spots) {
+      alert("Please fill in name, address, and total spots.");
+      return;
+    }
+    state.lot = { name, address, capacity: spots, rate_per_hour: rate || 0, hours };
+    show(2);
+  };
+
+  // ============== STEP 2 ==============
+  document.querySelectorAll(".option").forEach(opt => {
+    opt.onclick = () => {
+      document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+      opt.classList.add("selected");
+      const which = opt.dataset.option;
+      state.camera_option = which;
+      ["rtsp","upload","help"].forEach(o => {
+        document.getElementById(`opt-${o}`).classList.toggle("hidden", o !== which);
+      });
+      // Continue button enabled differently per option
+      const btn = document.getElementById("btn-2-next");
+      if (which === "help") {
+        btn.disabled = false;
+        btn.textContent = "Submit request →";
+      } else {
+        btn.disabled = !state.cameraReady;
+        btn.textContent = "Continue →";
+      }
+      document.getElementById("preview-area").classList.add("hidden");
+    };
+  });
+
+  document.getElementById("btn-test-url").onclick = async () => {
+    const url = document.getElementById("cam-url").value.trim();
+    if (!url) { alert("Paste a stream URL first."); return; }
+    const preview = document.getElementById("preview-area");
+    preview.classList.remove("hidden");
+    preview.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+      <div class="spinner"></div>
+      <div style="color:var(--muted);font-size:13px">Connecting to your camera…</div>
+    </div>`;
+    // Try the real endpoint; fall back to demo if not available
+    try {
+      const r = await fetch(API + "/api/onboarding/test-camera", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (data.image_b64) {
+        preview.innerHTML = `<img src="data:image/jpeg;base64,${data.image_b64}" />`;
+        state.previewImage = data.image_b64;
+        state.cameraReady = true;
+        document.getElementById("btn-2-next").disabled = false;
+      } else {
+        throw new Error(data.error || "couldn't read a frame");
+      }
+    } catch (e) {
+      preview.innerHTML = `<div class="placeholder" style="color:var(--red)">
+        Couldn't connect. ${e.message}<br><br>
+        <span style="color:var(--muted)">Tip: make sure the camera is reachable from this network and the URL is correct. If it's a LAN-only camera you'll need the IRIS Agent (white-glove install).</span>
+      </div>`;
+    }
+  };
+
+  document.getElementById("cam-file").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const b64 = ev.target.result.split(",")[1];
+      state.previewImage = b64;
+      state.cameraReady = true;
+      const preview = document.getElementById("preview-area");
+      preview.classList.remove("hidden");
+      preview.innerHTML = `<img src="${ev.target.result}" />`;
+      document.getElementById("btn-2-next").disabled = false;
+    };
+    reader.readAsDataURL(f);
+  };
+
+  document.getElementById("btn-2-back").onclick = () => show(1);
+
+  document.getElementById("btn-2-next").onclick = () => {
+    if (state.camera_option === "help") {
+      // Just record the request and skip to "thanks, we'll be in touch"
+      state.helpRequested = true;
+      show("done");
+      document.querySelector("#step-done h2").textContent = "Thanks! We'll be in touch.";
+      document.querySelector("#step-done .sub").innerHTML =
+        "A Sightline engineer will email you within 24 hours to schedule your install. Your dashboard will activate the moment your camera is connected.";
+      document.getElementById("btn-open-dashboard").textContent = "OK, sounds good";
+      return;
+    }
+    show(3);
+    runDetection();
+  };
+
+  // ============== STEP 3 ==============
+  async function runDetection() {
+    const preview = document.getElementById("step-3-preview");
+    const status = document.getElementById("step-3-status");
+    const stats = document.getElementById("step-3-stats");
+    const success = document.getElementById("step-3-success");
+
+    preview.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+      <div class="spinner"></div>
+      <div style="color:var(--muted);font-size:13px" id="step-3-status">Detecting vehicles…</div>
+    </div>`;
+
+    try {
+      const r = await fetch(API + "/api/onboarding/observe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image_b64: state.previewImage,
+          lot: state.lot,
+        })
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+
+      preview.innerHTML = `<img src="data:image/jpeg;base64,${data.annotated_b64}" />`;
+      document.getElementById("stat-vehicles").textContent = data.vehicles;
+      document.getElementById("stat-stalls").textContent = data.stalls_total;
+      document.getElementById("stat-open").textContent = "~" + data.stalls_open;
+      stats.classList.remove("hidden");
+      success.classList.remove("hidden");
+      state.detectionResult = data;
+      state.lot_id = data.lot_id;
+      state.camera_id = data.camera_id;
+      document.getElementById("btn-3-next").disabled = false;
+    } catch (e) {
+      preview.innerHTML = `<div class="placeholder" style="color:var(--red)">
+        Detection failed: ${e.message}<br><br>
+        <span style="color:var(--muted)">Click Back to try a different image.</span>
+      </div>`;
+    }
+  }
+
+  document.getElementById("btn-3-back").onclick = () => show(2);
+  document.getElementById("btn-3-next").onclick = () => show("done");
+
+  document.getElementById("btn-open-dashboard").onclick = () => {
+    window.location.href = "/";
+  };
+
+  show(1);
+})();
+</script>
+</body>
+</html>

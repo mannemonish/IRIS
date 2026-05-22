@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sightline · Operator Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #060608; --panel: #14111c; --panel-2: #1b1727;
+    --border: rgba(255,255,255,0.10);
+    --text: #f8f6fd; --muted: rgba(248,246,253,0.62);
+    --accent: #B57EFF; --accent-soft: #d6b9ff;
+    --green: #7be38a; --red: #ff6b6b; --yellow: #ffd166;
+  }
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 80% 0%, rgba(181,126,255,0.08), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Top bar */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px; border-bottom: 1px solid var(--border);
+    background: rgba(20, 17, 28, 0.6); backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-weight: 500; font-size: 22px; letter-spacing: -0.01em; margin: 0;
+  }
+  header h1 .dot { color: var(--accent); }
+  header h1 .sub { color: var(--muted); font-size: 14px; font-weight: 400; margin-left: 12px; }
+  .meta {
+    display: flex; gap: 16px; align-items: center;
+    font-size: 13px; color: var(--muted);
+  }
+  .lot-picker {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 8px;
+    font-family: inherit; font-size: 13px;
+  }
+  .pulse {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); display: inline-block;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+
+  /* Layout */
+  main {
+    max-width: 1400px; margin: 0 auto; padding: 28px;
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(12, 1fr);
+  }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px;
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 0 0 16px;
+  }
+  .card .num { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; }
+  .card .num.big { font-size: 56px; }
+  .card .delta {
+    font-size: 13px; margin-top: 6px;
+    color: var(--muted);
+  }
+  .card .delta .up   { color: var(--green); }
+  .card .delta .down { color: var(--red); }
+
+  /* Span helpers */
+  .col-3  { grid-column: span 3; }
+  .col-4  { grid-column: span 4; }
+  .col-6  { grid-column: span 6; }
+  .col-8  { grid-column: span 8; }
+  .col-12 { grid-column: span 12; }
+
+  /* Top-stat cards */
+  .stat .label { color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+  }
+  .stat .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+  /* Anomaly list */
+  .alert-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 6px; font-size: 13px;
+  }
+  .alert-row .badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 999px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .alert-row .badge.info     { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .alert-row .badge.warning  { background: rgba(255,209,102,0.15); color: var(--yellow); }
+  .alert-row .badge.critical { background: rgba(255,107,107,0.15); color: var(--red); }
+  .alert-row .body { flex: 1; }
+  .alert-row .ts { color: var(--muted); font-size: 11px; }
+
+  .empty {
+    color: var(--muted); font-style: italic; font-size: 13px;
+    text-align: center; padding: 20px;
+  }
+
+  /* Status pill on the top */
+  .pill {
+    padding: 4px 12px; border-radius: 999px; font-size: 12px;
+    background: rgba(123,227,138,0.14); color: var(--green);
+    border: 1px solid rgba(123,227,138,0.30);
+  }
+  .pill.warn  { background: rgba(255,209,102,0.14); color: var(--yellow);
+                border-color: rgba(255,209,102,0.30); }
+  .pill.alert { background: rgba(255,107,107,0.14); color: var(--red);
+                border-color: rgba(255,107,107,0.30); }
+
+  /* Revenue card has its own treatment */
+  .revenue {
+    background: linear-gradient(135deg, rgba(181,126,255,0.15), rgba(181,126,255,0.02));
+    border-color: rgba(181,126,255,0.35);
+  }
+  .revenue .num { color: var(--accent-soft); }
+
+  /* Charts container */
+  .chart-wrap { position: relative; height: 240px; }
+
+  /* Footer */
+  footer {
+    text-align: center; padding: 32px 0;
+    color: var(--muted); font-size: 12px;
+  }
+  footer .dot { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>sightline<span class="dot">.</span>operator <span class="sub" id="lotname">— loading…</span></h1>
+  <div class="meta">
+    <select class="lot-picker" id="lot-picker"></select>
+    <span class="pill" id="status-pill"><span class="pulse"></span> live</span>
+    <span id="last-updated">—</span>
+  </div>
+</header>
+
+<main>
+  <!-- TOP STAT ROW -->
+  <div class="card stat col-3">
+    <div class="label">Available now</div>
+    <div class="num" id="stat-available">—</div>
+    <div class="hint" id="stat-available-hint">— of — spots</div>
+  </div>
+  <div class="card stat col-3">
+    <div class="label">Today</div>
+    <div class="num" id="stat-cars-today">—</div>
+    <div class="hint">cars served</div>
+  </div>
+  <div class="card stat col-3">
+    <div class="label">This week</div>
+    <div class="num" id="stat-cars-week">—</div>
+    <div class="delta" id="stat-week-delta">—</div>
+  </div>
+  <div class="card revenue stat col-3">
+    <div class="label">Estimated revenue (today)</div>
+    <div class="num" id="stat-revenue">$—</div>
+    <div class="hint" id="stat-revenue-hint">at $3.00 / hr</div>
+  </div>
+
+  <!-- LIVE OCCUPANCY CHART -->
+  <div class="card col-8">
+    <h2>Occupancy — last 24 hours</h2>
+    <div class="chart-wrap"><canvas id="chart-24h"></canvas></div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="card col-4">
+    <h2>Attention items</h2>
+    <div id="alerts-list"></div>
+  </div>
+
+  <!-- HOURLY PATTERN -->
+  <div class="card col-6">
+    <h2>Cars by hour of day · this week vs last week</h2>
+    <div class="chart-wrap"><canvas id="chart-hourly"></canvas></div>
+  </div>
+
+  <!-- TURNOVER TOP STALLS -->
+  <div class="card col-6">
+    <h2>Top-turnover stalls (most active)</h2>
+    <div class="chart-wrap"><canvas id="chart-turnover"></canvas></div>
+  </div>
+
+  <!-- FORECAST -->
+  <div class="card col-12">
+    <h2>Predicted occupancy — next 24 hours</h2>
+    <div class="chart-wrap"><canvas id="chart-forecast"></canvas></div>
+  </div>
+</main>
+
+<footer>
+  sightline<span class="dot">.</span> · powered by IRIS · auto-refreshes every 30s
+</footer>
+
+<script>
+const API = "";   // same-origin
+
+let currentLotId = null;
+let charts = {};
+
+// ----- helpers ----------------------------------------------------------
+function fmtNum(n)  { return n == null ? "—" : Number(n).toLocaleString(); }
+function fmtPct(n)  { return n == null ? "—" : `${Math.round(n * 100)}%`; }
+function fmtMoney(n){ return n == null ? "$—" : `$${Math.round(n).toLocaleString()}`; }
+function fmtTimeAgo(ts) {
+  if (!ts) return "—";
+  const d = Date.now() / 1000 - ts;
+  if (d < 60)   return `${Math.floor(d)}s ago`;
+  if (d < 3600) return `${Math.floor(d/60)}m ago`;
+  if (d < 86400)return `${Math.floor(d/3600)}h ago`;
+  return new Date(ts * 1000).toLocaleString();
+}
+
+// ----- data loaders -----------------------------------------------------
+async function loadLots() {
+  const r = await fetch(API + "/lots");
+  const d = await r.json();
+  const sel = document.getElementById("lot-picker");
+  sel.innerHTML = "";
+  d.lots.forEach(l => {
+    const opt = document.createElement("option");
+    opt.value = l.lot_id;
+    opt.textContent = l.name;
+    sel.appendChild(opt);
+  });
+  if (d.lots.length > 0) {
+    currentLotId = d.lots[0].lot_id;
+    sel.value = currentLotId;
+    document.getElementById("lotname").textContent = "— " + d.lots[0].name;
+  }
+  sel.onchange = () => {
+    currentLotId = sel.value;
+    document.getElementById("lotname").textContent = "— " + sel.options[sel.selectedIndex].text;
+    refresh();
+  };
+}
+
+async function fetchJson(url) {
+  const r = await fetch(API + url);
+  if (!r.ok) return null;
+  return r.json();
+}
+
+async function refresh() {
+  if (!currentLotId) return;
+  const [avail, analytics, forecast, alerts] = await Promise.all([
+    fetchJson(`/lots/${currentLotId}/availability`),
+    fetchJson(`/lots/${currentLotId}/analytics?days_back=14`),
+    fetchJson(`/lots/${currentLotId}/forecast?days_back=14`),
+    fetchJson(`/lots/${currentLotId}/alerts`),
+  ]);
+  if (avail) renderTopStats(avail);
+  if (analytics) {
+    renderHourlyChart(analytics);
+    renderTurnoverChart(analytics);
+    render24hChart(analytics);
+  }
+  if (forecast) renderForecastChart(forecast);
+  if (alerts) renderAlerts(alerts.alerts || []);
+
+  document.getElementById("last-updated").textContent =
+    `updated ${new Date().toLocaleTimeString()}`;
+}
+
+// ----- renderers --------------------------------------------------------
+function renderTopStats(avail) {
+  const s = avail.summary;
+  document.getElementById("stat-available").textContent = "~" + s.open_effective;
+  document.getElementById("stat-available-hint").textContent =
+    `~${s.open_effective} of ${s.stalls_total} spots  ·  ${s.reserved} reserved`;
+
+  // Cars today — derive from events
+  fetchJson(`/lots/${currentLotId}/events?since_seconds=${24*3600}&limit=500`).then(d => {
+    if (!d) return;
+    const occupied = d.events.filter(e => e.event_type === "stall_occupied").length;
+    document.getElementById("stat-cars-today").textContent = fmtNum(occupied);
+  });
+
+  // Cars this week
+  fetchJson(`/lots/${currentLotId}/events?since_seconds=${7*24*3600}&limit=2000`).then(d => {
+    if (!d) return;
+    const occupied = d.events.filter(e => e.event_type === "stall_occupied").length;
+    document.getElementById("stat-cars-week").textContent = fmtNum(occupied);
+  });
+
+  // Revenue (estimated)
+  const ratePerHour = avail.lot.rate_per_hour || 3.0;
+  const avgStayHours = 1.4;          // assumed, configurable per-operator later
+  const carsToday = +document.getElementById("stat-cars-today").textContent || 0;
+  const revenue = carsToday * avgStayHours * ratePerHour;
+  document.getElementById("stat-revenue").textContent = fmtMoney(revenue);
+  document.getElementById("stat-revenue-hint").textContent =
+    `at $${ratePerHour.toFixed(2)}/hr  ·  ${avgStayHours}h avg stay`;
+
+  // Live status pill
+  const occPct = s.stalls_total ? s.taken / s.stalls_total : 0;
+  const pill = document.getElementById("status-pill");
+  if (occPct > 0.95) {
+    pill.className = "pill alert";
+    pill.innerHTML = '<span class="pulse"></span> full';
+  } else if (occPct > 0.80) {
+    pill.className = "pill warn";
+    pill.innerHTML = '<span class="pulse"></span> filling';
+  } else {
+    pill.className = "pill";
+    pill.innerHTML = '<span class="pulse"></span> available';
+  }
+}
+
+function render24hChart(analytics) {
+  const data = analytics.occupancy_by_hour || [];
+  // Build a 24-slot array
+  const slots = Array.from({length: 24}, (_, i) => {
+    const found = data.find(d => d.hour === i);
+    return found ? (found.occupied_events - found.vacated_events) : 0;
+  });
+  const labels = Array.from({length: 24}, (_, i) =>
+    `${i.toString().padStart(2, "0")}:00`);
+  if (charts.h24) charts.h24.destroy();
+  charts.h24 = new Chart(document.getElementById("chart-24h"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Net occupancy change",
+        data: slots,
+        borderColor: "#B57EFF", backgroundColor: "rgba(181,126,255,0.12)",
+        tension: 0.4, fill: true, pointRadius: 0,
+      }],
+    },
+    options: chartBase(),
+  });
+}
+
+function renderHourlyChart(analytics) {
+  const data = analytics.occupancy_by_hour || [];
+  const occ = Array.from({length: 24}, (_, i) => {
+    const found = data.find(d => d.hour === i);
+    return found ? found.occupied_events : 0;
+  });
+  const vac = Array.from({length: 24}, (_, i) => {
+    const found = data.find(d => d.hour === i);
+    return found ? found.vacated_events : 0;
+  });
+  const labels = Array.from({length: 24}, (_, i) => `${i}h`);
+  if (charts.hourly) charts.hourly.destroy();
+  charts.hourly = new Chart(document.getElementById("chart-hourly"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Cars arrived", data: occ, backgroundColor: "rgba(181,126,255,0.7)" },
+        { label: "Cars left",     data: vac, backgroundColor: "rgba(123,227,138,0.6)" },
+      ],
+    },
+    options: chartBase(),
+  });
+}
+
+function renderTurnoverChart(analytics) {
+  const top = analytics.turnover_top_10 || [];
+  if (top.length === 0) {
+    document.getElementById("chart-turnover").parentElement.innerHTML =
+      `<div class="empty">No turnover data yet — let IRIS observe for a few hours.</div>`;
+    return;
+  }
+  if (charts.turnover) charts.turnover.destroy();
+  charts.turnover = new Chart(document.getElementById("chart-turnover"), {
+    type: "bar",
+    data: {
+      labels: top.map(t => (t.stall_id || "unknown").slice(-10)),
+      datasets: [{
+        label: "State changes",
+        data: top.map(t => t.flips),
+        backgroundColor: "rgba(255,209,102,0.65)",
+      }],
+    },
+    options: { ...chartBase(), indexAxis: "y" },
+  });
+}
+
+function renderForecastChart(forecast) {
+  const curve = forecast.full_curve || [];
+  const labels = Array.from({length: 24}, (_, i) => `${i}h`);
+  const rates = Array.from({length: 24}, (_, i) => {
+    const found = curve.find(c => c.hour === i);
+    return found && found.rate != null ? Math.round(found.rate * 100) : null;
+  });
+  if (charts.forecast) charts.forecast.destroy();
+  charts.forecast = new Chart(document.getElementById("chart-forecast"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Predicted occupancy %",
+        data: rates,
+        borderColor: "#7be38a", backgroundColor: "rgba(123,227,138,0.10)",
+        tension: 0.35, fill: true, spanGaps: true, pointRadius: 0,
+      }],
+    },
+    options: { ...chartBase(), scales: { ...chartBase().scales,
+      y: { ...chartBase().scales.y, suggestedMin: 0, suggestedMax: 100,
+            ticks: { ...chartBase().scales.y.ticks, callback: v => v + "%" } } } },
+  });
+}
+
+function renderAlerts(alerts) {
+  const list = document.getElementById("alerts-list");
+  if (alerts.length === 0) {
+    list.innerHTML = `<div class="empty">All systems healthy ✓</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  alerts.slice(0, 6).forEach(a => {
+    const div = document.createElement("div");
+    div.className = "alert-row";
+    div.innerHTML = `
+      <span class="badge ${a.severity}">${a.severity}</span>
+      <div class="body">${a.message || a.kind}</div>
+      <span class="ts">${fmtTimeAgo(a.ts)}</span>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function chartBase() {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: "rgba(248,246,253,0.7)" } } },
+    scales: {
+      x: { ticks: { color: "rgba(248,246,253,0.5)" },
+            grid: { color: "rgba(255,255,255,0.04)" } },
+      y: { ticks: { color: "rgba(248,246,253,0.5)" },
+            grid: { color: "rgba(255,255,255,0.04)" } },
+    },
+  };
+}
+
+// boot
+loadLots().then(refresh);
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

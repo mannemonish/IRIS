@@ -1,0 +1,5 @@
+# IRIS · Layer 2 — minimal deps for the dumb baseline.
+torch>=2.0
+torchvision>=0.15
+opencv-python-headless>=4.10
+numpy>=1.26

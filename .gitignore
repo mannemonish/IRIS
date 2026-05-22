@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+env/
+
+# macOS / Editor noise
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# YOLO model weights — redownload from Ultralytics
+*.pt
+*.onnx
+
+# Databases — contain test observation data
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Sample media — too large for git
+samples/
+training_mvi/
+*.mp4
+*.mov
+*.avi
+*.MOV
+*.MP4
+
+# Generated outputs
+output/
+out/
+runs/
+*.log
+
+# Confidential strategy documents — NOT for public repo
+sightline_*.pdf
+*_strategy.pdf
+*_pitch*.pdf
+*_carousel*.pdf
+*_dashboard_*.pdf
+*_notes.pdf
+*_attribution.pdf
+*_camera_authorization.pdf
+*_flywheel*.pdf
